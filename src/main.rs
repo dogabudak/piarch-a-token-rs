@@ -91,7 +91,7 @@ pub fn initialize_database(connection_string: String) {
     if MONGODB.get().is_some() {
         return;
     }
-        if let Ok(client_options) =  ClientOptions::parse(connection_string) {
+        if let Ok(client_options) =  ClientOptions::parse(connection_string).run() {
             if let Ok(client) = Client::with_options(client_options) {
                 let _ = MONGODB.set(client.database("piarka"));
             }
@@ -191,7 +191,7 @@ fn validate_user(user: String, password: String, service: Services) -> Option<St
     let collection = database.collection::<Document>("users");
     let filter = doc! {"username": username};
     let utc: DateTime<Utc> = Utc::now();
-    let document = match collection.find_one_and_update(filter,doc!{"$set" : {"lastLogin":utc.to_string() } },None) {
+    let document = match collection.find_one_and_update(filter,doc!{"$set" : {"lastLogin":utc.to_string() } }).run() {
         Ok(v) => v,
         Err(_) => None
     };
