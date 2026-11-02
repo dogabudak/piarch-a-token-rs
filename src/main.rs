@@ -240,10 +240,11 @@ fn health() -> &'static str {
     "ok"
 }
 
-#[rocket::main]
-async fn main() -> Result<(), rocket::Error> {
+fn main() -> Result<(), rocket::Error> {
     dotenv().ok();
-    // We make MONGODB optional so the app can start for skeleton testing without dotenv panic
+    // We make MONGODB optional so the app can start for skeleton testing without dotenv panic.
+    // Connect before Rocket starts Tokio. The sync driver blocks on its own runtime, which
+    // panics if one is already running.
     let connection_string = env::var("MONGODB").unwrap_or_else(|_| "".to_string());
     if !connection_string.is_empty() {
         initialize_database(connection_string);
@@ -259,9 +260,10 @@ async fn main() -> Result<(), rocket::Error> {
         .merge(("address", "0.0.0.0"))
         .merge(("port", port));
 
-    let _rocket = rocket::custom(figment)
-        .mount("/", routes![login, protected, health])
-        .launch()
-        .await?;
+    rocket::execute(
+        rocket::custom(figment)
+            .mount("/", routes![login, protected, health])
+            .launch(),
+    )?;
     Ok(())
 }
